@@ -35,11 +35,16 @@ bool Node::has(std::string_view key) const {
 }
 double decimal(std::string_view s, double fallback) {
     if (s.empty()) return fallback;
-    if (s.front() == '+') s.remove_prefix(1);
+    const auto input = s;
+    if (s.front() == '+') {
+        s.remove_prefix(1);
+        if (s.empty() || s.front() == '-' || s.front() == '+')
+            throw std::runtime_error("invalid number: " + std::string(input));
+    }
     double value{};
     const auto [end, error] = std::from_chars(s.data(), s.data() + s.size(), value);
     if (error != std::errc{} || end != s.data() + s.size() || !std::isfinite(value))
-        throw std::runtime_error("invalid number: " + std::string(s));
+        throw std::runtime_error("invalid number: " + std::string(input));
     return value;
 }
 
@@ -55,7 +60,7 @@ class Parser {
         while (i < source.size()) {
             if (static_cast<unsigned char>(source[i]) <= ' ') ++i;
             else if (source[i] == '#' || source[i] == ';') {
-                while (i < source.size() && source[i] != '\n') ++i;
+                while (i < source.size() && source[i] != '\n' && source[i] != '\r') ++i;
             } else break;
         }
     }
@@ -96,7 +101,7 @@ class Parser {
             auto first = i;
             while (i < source.size() && static_cast<unsigned char>(source[i]) > ' ' &&
                    source[i] != '(' && source[i] != ')') ++i;
-            if (i == first) fail("unexpected ')'"); 
+            if (i == first) fail("unexpected ')'");
             result.atom = source.substr(first, i - first);
         }
         return result;

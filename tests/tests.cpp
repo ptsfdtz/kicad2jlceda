@@ -52,6 +52,17 @@ void parser() {
     bool rejected=false;
     try { (void)parse("(a (b)"); } catch (const std::exception&) { rejected=true; }
     expect(rejected,"reject malformed S-expression");
+    expect(decimal("",7.0)==7.0,"empty number uses caller fallback");
+    expect(decimal("+1.25e+2")==125.0 && decimal("-.5")==-0.5,"signed finite decimals");
+    for (const std::string_view invalid : {"+-2", "++2", "+", "--1", "0.1mm", "1e", "inf", "nan"}) {
+        rejected=false;
+        try { (void)decimal(invalid); } catch (const std::runtime_error&) { rejected=true; }
+        expect(rejected,"reject invalid number");
+    }
+    expect(parse("(root ; line one\r (child \"你好\"))").value("child")=="你好",
+           "a comment ends at a carriage return");
+    expect(parse("(root # first\r\n (child \"你好\") ; end\n)").value("child")=="你好",
+           "mixed line endings");
 }
 void geometry() {
     auto p=arc({1,0},{0,-1},{-1,0});
